@@ -1,6 +1,8 @@
 <?php
 
 use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Global rate limit for every API route (the "api" limiter is defined in AppServiceProvider).
         $middleware->throttleApi();
+
+        $middleware->alias([
+            EnsureUserHasRole::ALIAS => EnsureUserHasRole::class,   // role:admin,hr
+            EnsureUserIsActive::ALIAS => EnsureUserIsActive::class, // blocks deactivated users
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // One place that formats every API error as JSON in the standard format.

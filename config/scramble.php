@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Scramble\RoleAccessDocumentation;
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
 use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
@@ -189,7 +190,10 @@ MD,
         RestrictedDocsAccess::class,
     ],
 
-    'extensions' => [],
+    'extensions' => [
+        // Adds "Allowed roles" and a 403 response to every route using the role middleware.
+        RoleAccessDocumentation::class,
+    ],
 
     /*
      * Automatically document API security (OpenAPI `security` / `securitySchemes`) based on route

@@ -47,6 +47,20 @@ class ApiDocumentationTest extends TestCase
         }
     }
 
+    public function test_role_protected_routes_document_their_allowed_roles_and_403(): void
+    {
+        Gate::define('viewApiDocs', fn ($user = null) => true);
+
+        Route::middleware(['api', 'auth:sanctum', 'role:admin,hr'])
+            ->get('api/v1/_test/hr-area', fn () => ['ok' => true]);
+
+        $operation = $this->getJson('/docs/api.json')->json('paths./v1/_test/hr-area.get');
+
+        $this->assertNotNull($operation, 'The test route should be in the spec.');
+        $this->assertStringContainsString('**Allowed roles:** Admin, HR.', $operation['description']);
+        $this->assertArrayHasKey('403', $operation['responses']);
+    }
+
     public function test_protected_routes_are_documented_with_bearer_auth_and_login_as_public(): void
     {
         Gate::define('viewApiDocs', fn ($user = null) => true);

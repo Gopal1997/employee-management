@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\DepartmentRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\Eloquent\EloquentDepartmentRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,5 +21,6 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         UserRepositoryInterface::class => EloquentUserRepository::class,
+        DepartmentRepositoryInterface::class => EloquentDepartmentRepository::class,
     ];
 }

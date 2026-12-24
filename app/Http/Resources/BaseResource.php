@@ -28,6 +28,14 @@ abstract class BaseResource extends JsonResource
     }
 
     /**
+     * Lists (SomeResource::collection(...)) use the same success/message format.
+     */
+    protected static function newCollection($resource): BaseResourceCollection
+    {
+        return new BaseResourceCollection($resource, static::class);
+    }
+
+    /**
      * Top-level keys added next to "data".
      *
      * @return array{success: true, message: string}
