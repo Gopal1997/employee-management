@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\EnsureUserHasPermission;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             EnsureUserHasRole::ALIAS => EnsureUserHasRole::class,   // role:admin,hr
+            EnsureUserHasPermission::ALIAS => EnsureUserHasPermission::class, // permission:employees.create
             EnsureUserIsActive::ALIAS => EnsureUserIsActive::class, // blocks deactivated users
         ]);
     })

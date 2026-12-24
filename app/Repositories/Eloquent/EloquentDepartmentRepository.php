@@ -41,4 +41,14 @@ class EloquentDepartmentRepository implements DepartmentRepositoryInterface
     {
         $department->delete();
     }
+
+    public function hasEmployees(Department $department): bool
+    {
+        return $department->employees()->exists();
+    }
+
+    public function idsByCode(): array
+    {
+        return Department::query()->pluck('id', 'code')->all();
+    }
 }

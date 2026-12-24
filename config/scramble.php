@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\Scramble\RoleAccessDocumentation;
+use App\Support\Scramble\AccessDocumentation;
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
 use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
@@ -67,7 +67,9 @@ REST API for the Employee Management System.
 2. Copy `data.token` from the response.
 3. Add it as the **Bearer token** in the auth section of any endpoint, then send the request.
 
-**Roles:** Admin, HR, Manager, Employee. Each endpoint description says which roles may call it.
+**Roles and permissions:** every user has one role (Admin, HR, Manager, Employee). Each endpoint says which permission it needs; the Admin decides which roles have which permission (`/v1/roles`, `/v1/permissions`), and Admin itself always has every permission.
+
+**For the web app:** call `GET /v1/auth/permissions` once after login to show or hide pages and buttons, or `POST /v1/auth/check` to ask whether the user may open a page. The API enforces the same permissions, so hiding something in the web app is never the only protection.
 
 **Response format:** every success response has `success: true`, a `message` and `data`. Every error has `success: false`, a `message` and, for validation errors (422), an `errors` object keyed by field.
 MD,
@@ -191,8 +193,8 @@ MD,
     ],
 
     'extensions' => [
-        // Adds "Allowed roles" and a 403 response to every route using the role middleware.
-        RoleAccessDocumentation::class,
+        // Adds "Required permission" / "Allowed roles" and a 403 response to every protected route.
+        AccessDocumentation::class,
     ],
 
     /*

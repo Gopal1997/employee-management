@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Exceptions\BusinessException;
 use App\Models\Department;
 use App\Repositories\Contracts\DepartmentRepositoryInterface;
 use App\Services\DepartmentService;
@@ -61,11 +62,27 @@ class DepartmentServiceTest extends TestCase
         $this->service->update($department, ['name' => 'R&D']);
     }
 
-    public function test_delete_removes_through_the_repository(): void
+    public function test_delete_removes_an_empty_department_through_the_repository(): void
     {
         $department = new Department;
+        $this->repository->shouldReceive('hasEmployees')->once()->with($department)->andReturnFalse();
         $this->repository->shouldReceive('delete')->once()->with($department);
 
         $this->service->delete($department);
+    }
+
+    public function test_delete_refuses_a_department_that_still_has_employees(): void
+    {
+        $department = new Department;
+        $this->repository->shouldReceive('hasEmployees')->once()->with($department)->andReturnTrue();
+        $this->repository->shouldNotReceive('delete');
+
+        try {
+            $this->service->delete($department);
+            $this->fail('Expected a BusinessException.');
+        } catch (BusinessException $e) {
+            $this->assertSame(409, $e->status());
+            $this->assertStringContainsString('still has employees', $e->getMessage());
+        }
     }
 }

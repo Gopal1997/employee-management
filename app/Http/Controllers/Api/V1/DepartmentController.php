@@ -13,7 +13,7 @@ use App\Services\DepartmentService;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 
-#[Group('Departments', weight: 1)]
+#[Group('Departments', weight: 2)]
 class DepartmentController extends Controller
 {
     public function __construct(

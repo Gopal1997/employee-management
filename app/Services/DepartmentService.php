@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Exceptions\BusinessException;
 use App\Models\Department;
 use App\Repositories\Contracts\DepartmentRepositoryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Symfony\Component\HttpFoundation\Response;
 
 class DepartmentService
 {
@@ -41,10 +43,18 @@ class DepartmentService
 
     /**
      * Soft-deletes the department.
-     * Module 4 adds the rule that a department with employees cannot be deleted.
+     *
+     * @throws BusinessException (409) when the department still has employees
      */
     public function delete(Department $department): void
     {
+        if ($this->departments->hasEmployees($department)) {
+            throw new BusinessException(
+                'This department still has employees. Move them to another department first.',
+                Response::HTTP_CONFLICT,
+            );
+        }
+
         $this->departments->delete($department);
     }
 }

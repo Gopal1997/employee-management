@@ -61,6 +61,17 @@ class ApiDocumentationTest extends TestCase
         $this->assertArrayHasKey('403', $operation['responses']);
     }
 
+    public function test_permission_protected_routes_document_their_permission_and_default_roles(): void
+    {
+        Gate::define('viewApiDocs', fn ($user = null) => true);
+
+        $operation = $this->getJson('/docs/api.json')->json('paths./v1/employees.post');
+
+        $this->assertStringContainsString('**Required permission:** `employees.create`.', $operation['description']);
+        $this->assertStringContainsString('by default also: HR.', $operation['description']);
+        $this->assertArrayHasKey('403', $operation['responses']);
+    }
+
     public function test_protected_routes_are_documented_with_bearer_auth_and_login_as_public(): void
     {
         Gate::define('viewApiDocs', fn ($user = null) => true);

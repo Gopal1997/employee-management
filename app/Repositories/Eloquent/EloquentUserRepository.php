@@ -14,4 +14,22 @@ class EloquentUserRepository implements UserRepositoryInterface
             ->where('email', mb_strtolower(trim($email)))
             ->first();
     }
+
+    public function create(array $data): User
+    {
+        // role_id and is_active are set explicitly: callers pass only validated, authorised values.
+        return User::create($data);
+    }
+
+    public function update(User $user, array $data): User
+    {
+        $user->update($data);
+
+        return $user;
+    }
+
+    public function revokeTokens(User $user): void
+    {
+        $user->tokens()->delete();
+    }
 }

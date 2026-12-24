@@ -2,9 +2,17 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\DataTransferRepositoryInterface;
 use App\Repositories\Contracts\DepartmentRepositoryInterface;
+use App\Repositories\Contracts\EmployeeRepositoryInterface;
+use App\Repositories\Contracts\PermissionRepositoryInterface;
+use App\Repositories\Contracts\RoleRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Repositories\Eloquent\EloquentDataTransferRepository;
 use App\Repositories\Eloquent\EloquentDepartmentRepository;
+use App\Repositories\Eloquent\EloquentEmployeeRepository;
+use App\Repositories\Eloquent\EloquentPermissionRepository;
+use App\Repositories\Eloquent\EloquentRoleRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,5 +30,9 @@ class RepositoryServiceProvider extends ServiceProvider
     public array $bindings = [
         UserRepositoryInterface::class => EloquentUserRepository::class,
         DepartmentRepositoryInterface::class => EloquentDepartmentRepository::class,
+        EmployeeRepositoryInterface::class => EloquentEmployeeRepository::class,
+        DataTransferRepositoryInterface::class => EloquentDataTransferRepository::class,
+        PermissionRepositoryInterface::class => EloquentPermissionRepository::class,
+        RoleRepositoryInterface::class => EloquentRoleRepository::class,
     ];
 }

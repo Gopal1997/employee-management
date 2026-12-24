@@ -24,4 +24,16 @@ interface DepartmentRepositoryInterface
     public function update(Department $department, array $data): Department;
 
     public function delete(Department $department): void;
+
+    /**
+     * True when the department still has (non-deleted) employees.
+     */
+    public function hasEmployees(Department $department): bool;
+
+    /**
+     * Department ids keyed by their (upper-case) code, e.g. ['ENG' => 1].
+     *
+     * @return array<string, int>
+     */
+    public function idsByCode(): array;
 }

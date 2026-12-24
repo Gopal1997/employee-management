@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Permission\CheckPermissionsRequest;
 use App\Http\Resources\AuthTokenResource;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
+use App\Services\PermissionService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +19,7 @@ class AuthController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService,
+        private readonly PermissionService $permissionService,
     ) {}
 
     /**
@@ -58,11 +61,59 @@ class AuthController extends Controller
     /**
      * Current user
      *
-     * Returns the profile and role of the logged-in user. Any logged-in user.
+     * Returns the login, role, permission keys and employee profile of the logged-in user.
+     * Any logged-in user.
      */
     public function me(Request $request): UserResource
     {
-        return (new UserResource($request->user()->loadMissing('role')))
+        $user = $request->user()->loadMissing(['role', 'employee.department', 'employee.manager.user']);
+
+        return (new UserResource($user))
             ->withMessage('Profile retrieved successfully.');
+    }
+
+    /**
+     * My permissions
+     *
+     * The permission keys of the logged-in user, for the web app to decide which
+     * pages, menus and buttons to show. Call it after login and cache it until
+     * logout. Admin gets every key. Any logged-in user.
+     *
+     * @response array{success: true, message: string, data: array{role: string|null, has_all_permissions: bool, permissions: list<string>}}
+     */
+    public function permissions(Request $request): JsonResponse
+    {
+        $user = $request->user()->loadMissing('role.permissions');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Permissions retrieved successfully.',
+            'data' => [
+                'role' => $user->role?->slug->value,
+                'has_all_permissions' => (bool) $user->role?->isAdmin(),
+                'permissions' => $user->permissionKeys(),
+            ],
+        ]);
+    }
+
+    /**
+     * Check permissions
+     *
+     * Asks whether the logged-in user has each of the given permission keys, e.g.
+     * before the web app opens a page. `allowed` is true only when every key is
+     * granted; unknown keys count as not granted. Any logged-in user.
+     *
+     * @response array{success: true, message: string, data: array{allowed: bool, permissions: array<string, bool>}}
+     */
+    public function check(CheckPermissionsRequest $request): JsonResponse
+    {
+        $user = $request->user()->loadMissing('role.permissions');
+        $result = $this->permissionService->check($user, $request->validated('permissions'));
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['allowed'] ? 'Access granted.' : 'Access denied.',
+            'data' => $result,
+        ]);
     }
 }

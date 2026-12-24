@@ -1,0 +1,7 @@
+name,email,department_code,designation,phone,date_of_joining,salary,manager_email
+Riya Shah,riya.shah@example.com,ENG,Backend Developer,+91 98250 11111,2026-02-01,65000,manager@example.com
+Karan Mehta,karan.mehta@example.com,ENG,Frontend Developer,+91 98250 22222,2026-03-15,60000,manager@example.com
+Neha Joshi,neha.joshi@example.com,FIN,Accountant,,2025-11-10,52000,
+Vikram Rao,vikram.rao@example.com,SAL,Sales Executive,+91 98250 33333,2026-01-20,45000.50,
+Invalid Date,bad.date@example.com,ENG,Tester,,20-01-2026,40000,
+Unknown Department,unknown.dept@example.com,XYZ,Analyst,,2026-01-20,-500,
