@@ -9,6 +9,8 @@ use App\Listeners\SendWelcomeEmail;
 use App\Mail\WelcomeEmployeeMail;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -258,6 +260,42 @@ class EmployeeApiTest extends TestCase
             ->assertJsonValidationErrors(['manager_id']);
     }
 
+    public function test_an_employee_created_as_terminated_cannot_log_in(): void
+    {
+        Mail::fake();
+
+        $this->actingAsEmployee($this->employeeWithRole(RoleType::Admin))
+            ->postJson(self::URL, $this->validPayload(['status' => 'terminated', 'password' => 'Secret123!']))
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'terminated')
+            ->assertJsonPath('data.is_active', false);
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/v1/auth/login', ['email' => 'asha.patel@example.com', 'password' => 'Secret123!'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Your account is inactive. Please contact HR.');
+    }
+
+    public function test_status_may_be_left_out_but_not_null(): void
+    {
+        Mail::fake();
+        $admin = $this->employeeWithRole(RoleType::Admin);
+        $employee = Employee::factory()->create();
+
+        $this->actingAsEmployee($admin)->postJson(self::URL, $this->validPayload(['status' => null]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
+
+        $this->actingAsEmployee($admin)->patchJson(self::URL."/{$employee->id}", ['status' => null])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
+
+        $this->actingAsEmployee($admin)->postJson(self::URL, $this->validPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.status', EmployeeStatus::Active->value)
+            ->assertJsonPath('data.is_active', true);
+    }
+
     // ---- Update --------------------------------------------------------
 
     public function test_hr_can_partially_update_an_employee(): void
@@ -336,6 +374,32 @@ class EmployeeApiTest extends TestCase
             ->assertOk();
     }
 
+    public function test_a_demoted_manager_loses_their_team(): void
+    {
+        $admin = $this->employeeWithRole(RoleType::Admin);
+        $manager = $this->employeeWithRole(RoleType::Manager);
+        $teamMember = Employee::factory()->managedBy($manager)->create();
+        LeaveRequest::factory()->create(['employee_id' => $teamMember->id, 'leave_type_id' => LeaveType::factory()->create()->id]);
+        $otherManager = $this->employeeWithRole(RoleType::Manager);
+        $otherTeamMember = Employee::factory()->managedBy($otherManager)->create();
+
+        // Saving the same role keeps the team.
+        $this->actingAsEmployee($admin)->patchJson(self::URL."/{$otherManager->id}", ['role' => 'manager'])->assertOk();
+        $this->assertSame($otherManager->id, $otherTeamMember->refresh()->manager_id);
+
+        $this->actingAsEmployee($admin)->patchJson(self::URL."/{$manager->id}", ['role' => 'employee'])
+            ->assertOk()
+            ->assertJsonPath('data.role', 'employee');
+
+        $this->assertNull($teamMember->refresh()->manager_id);
+
+        // Their former team's leave is no longer visible to them.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($manager->user->refresh(), 'sanctum')->getJson('/api/v1/leave-requests')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
     // ---- Delete --------------------------------------------------------
 
     public function test_admin_deletes_an_employee(): void
@@ -366,6 +430,86 @@ class EmployeeApiTest extends TestCase
         $this->actingAsEmployee($this->employeeWithRole(RoleType::Hr))
             ->deleteJson(self::URL.'/'.Employee::factory()->create()->id)
             ->assertForbidden();
+    }
+
+    // ---- Restore -------------------------------------------------------
+
+    public function test_admin_restores_a_deleted_employee(): void
+    {
+        $admin = $this->employeeWithRole(RoleType::Admin);
+        $manager = $this->employeeWithRole(RoleType::Manager);
+        $department = Department::factory()->create();
+        $employee = Employee::factory()->managedBy($manager)->create(['department_id' => $department->id]);
+        $leaveType = LeaveType::factory()->create();
+
+        $this->actingAsEmployee($admin)->deleteJson(self::URL."/{$employee->id}")->assertOk();
+
+        $this->actingAsEmployee($admin)->postJson(self::URL."/{$employee->id}/restore")
+            ->assertOk()
+            ->assertJsonPath('message', 'Employee restored successfully.')
+            ->assertJsonPath('data.id', $employee->id)
+            ->assertJsonPath('data.is_active', true)
+            ->assertJsonPath('data.manager.id', $manager->id)
+            ->assertJsonPath('data.department.id', $department->id);
+
+        $this->assertNotSoftDeleted($employee);
+        $this->assertTrue($employee->user->refresh()->is_active);
+        $this->assertDatabaseHas('leave_balances', ['employee_id' => $employee->id, 'leave_type_id' => $leaveType->id]);
+    }
+
+    public function test_restore_clears_a_manager_or_department_deleted_in_the_meantime(): void
+    {
+        $admin = $this->employeeWithRole(RoleType::Admin);
+        $manager = $this->employeeWithRole(RoleType::Manager);
+        $department = Department::factory()->create();
+        $employee = Employee::factory()->managedBy($manager)->create([
+            'department_id' => $department->id,
+            'status' => EmployeeStatus::Terminated,
+        ]);
+
+        $employee->delete();
+        $manager->delete();
+        $department->delete();
+
+        $this->actingAsEmployee($admin)->postJson(self::URL."/{$employee->id}/restore")
+            ->assertOk()
+            ->assertJsonPath('data.manager', null)
+            ->assertJsonPath('data.department', null)
+            ->assertJsonPath('data.is_active', false); // still terminated, so no login
+    }
+
+    public function test_restore_rules(): void
+    {
+        $admin = $this->employeeWithRole(RoleType::Admin);
+        $employee = Employee::factory()->create();
+
+        $this->actingAsEmployee($admin)->postJson(self::URL."/{$employee->id}/restore")
+            ->assertConflict()
+            ->assertJsonPath('message', 'This employee is not deleted.');
+
+        $employee->delete();
+
+        $this->actingAsEmployee($this->employeeWithRole(RoleType::Hr))
+            ->postJson(self::URL."/{$employee->id}/restore")
+            ->assertForbidden();
+
+        $this->actingAsEmployee($admin)->postJson(self::URL.'/999999/restore')->assertNotFound();
+    }
+
+    public function test_a_deleted_employees_email_points_to_restore(): void
+    {
+        $admin = $this->employeeWithRole(RoleType::Admin);
+        $employee = Employee::factory()->create();
+        $this->actingAsEmployee($admin)->deleteJson(self::URL."/{$employee->id}")->assertOk();
+
+        $this->actingAsEmployee($admin)->postJson(self::URL, $this->validPayload(['email' => strtoupper($employee->user->email)]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', "The email belongs to a deleted employee. Restore them with POST /api/v1/employees/{$employee->id}/restore.");
+
+        // An email that belongs to an active employee keeps the usual message.
+        $this->actingAsEmployee($admin)->postJson(self::URL, $this->validPayload(['email' => $admin->user->email]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'The email has already been taken.');
     }
 
     // ---- Related -------------------------------------------------------

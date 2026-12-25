@@ -80,6 +80,13 @@ class EloquentEmployeeRepository implements EmployeeRepositoryInterface
         $employee->delete();
     }
 
+    public function restore(Employee $employee, array $data = []): Employee
+    {
+        $employee->fill($data)->restore();
+
+        return $employee;
+    }
+
     public function findByEmail(string $email): ?Employee
     {
         return Employee::query()

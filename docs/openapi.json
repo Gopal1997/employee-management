@@ -2205,7 +2205,7 @@
             },
             "post": {
                 "operationId": "v1.employees.store",
-                "description": "**Required permission:** `employees.create`. Admin always has every permission; by default also: HR. The Admin can change this with PUT /v1/roles/{role}/permissions.\n\nCreates the login and the employee profile together. Without a password a\ntemporary one is generated; either way a welcome email is queued.\nThe role defaults to employee. Only an Admin may create Admin or HR users (403 otherwise).",
+                "description": "**Required permission:** `employees.create`. Admin always has every permission; by default also: HR. The Admin can change this with PUT /v1/roles/{role}/permissions.\n\nCreates the login and the employee profile together. Without a password a\ntemporary one is generated; either way a welcome email is queued.\nStatus defaults to active; an employee created as terminated gets no working login.\nThe role defaults to employee. Only an Admin may create Admin or HR users (403 otherwise).",
                 "summary": "Create an employee",
                 "tags": [
                     "Employees"
@@ -2337,7 +2337,7 @@
             },
             "put": {
                 "operationId": "v1.employees.update",
-                "description": "**Required permission:** `employees.update`. Admin always has every permission; by default also: HR. The Admin can change this with PUT /v1/roles/{role}/permissions.\n\nPartial update: send only the fields to change. Setting status to terminated\nor is_active to false also logs the employee out. Only an Admin may edit Admin\nor HR records; others only records in their scope. Nobody can change their own\nrole, status or active flag.",
+                "description": "**Required permission:** `employees.update`. Admin always has every permission; by default also: HR. The Admin can change this with PUT /v1/roles/{role}/permissions.\n\nPartial update: send only the fields to change. Setting status to terminated\nor is_active to false also logs the employee out. Giving a manager another role\nremoves them as manager of their team. Only an Admin may edit Admin\nor HR records; others only records in their scope. Nobody can change their own\nrole, status or active flag.",
                 "summary": "Update an employee",
                 "tags": [
                     "Employees"
@@ -2457,6 +2457,83 @@
                                         }
                                     },
                                     "required": [
+                                        "success",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "You are not allowed to call this endpoint",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/employees/{employee}/restore": {
+            "post": {
+                "operationId": "v1.employees.restore",
+                "description": "**Required permission:** `employees.delete`. Admin always has every permission; by default also: no other role. The Admin can change this with PUT /v1/roles/{role}/permissions.\n\nUndoes a delete: the profile is visible again and the login works with the\nold password (unless the status is terminated). A manager or department that\nwas deleted in the meantime is cleared; the former team is not reassigned.\nMissing leave balances for this year are added. 409 when the employee is not deleted.",
+                "summary": "Restore a deleted employee",
+                "tags": [
+                    "Employees"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "description": "The employee ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`EmployeeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EmployeeResource"
+                                        },
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
                                         "success",
                                         "message"
                                     ]
@@ -7054,14 +7131,7 @@
                         "type": "number"
                     },
                     "status": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/EmployeeStatus"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "$ref": "#/components/schemas/EmployeeStatus"
                     }
                 },
                 "required": [
@@ -7403,14 +7473,7 @@
                         "type": "number"
                     },
                     "status": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/EmployeeStatus"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "$ref": "#/components/schemas/EmployeeStatus"
                     },
                     "is_active": {
                         "type": "boolean"

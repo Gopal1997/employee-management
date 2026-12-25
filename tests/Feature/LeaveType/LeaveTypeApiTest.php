@@ -70,6 +70,13 @@ class LeaveTypeApiTest extends TestCase
             ->assertJsonPath('data.days_per_year', 0)
             ->assertJsonPath('data.is_paid', false);
 
+        // The same when is_paid is sent as 0 instead of false.
+        $this->actingAsRole(RoleType::Admin)
+            ->postJson(self::URL, ['name' => 'Test Unpaid', 'code' => 'TU', 'days_per_year' => 30, 'is_paid' => 0])
+            ->assertCreated()
+            ->assertJsonPath('data.days_per_year', 0)
+            ->assertJsonPath('data.is_paid', false);
+
         $paid = LeaveType::factory()->create(['days_per_year' => 12]);
         $this->actingAsRole(RoleType::Admin)->patchJson(self::URL."/{$paid->id}", ['is_paid' => false])
             ->assertOk()

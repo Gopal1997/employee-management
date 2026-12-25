@@ -221,6 +221,17 @@ class AttendanceApiTest extends TestCase
             ->assertJsonPath('data.corrected_by.id', $hr->user_id);
     }
 
+    public function test_a_deleted_employees_record_can_still_be_corrected(): void
+    {
+        $record = Attendance::factory()->on('2026-12-21')->open('09:50:00')->create();
+        $record->employee->delete();
+
+        $this->as($this->employee(RoleType::Hr))
+            ->putJson(self::URL."/{$record->id}", ['check_in' => '09:20', 'check_out' => '18:20', 'note' => 'Fixed before exit.'])
+            ->assertOk()
+            ->assertJsonPath('data.check_out', '18:20');
+    }
+
     public function test_correction_rules(): void
     {
         $hr = User::factory()->hr()->create();

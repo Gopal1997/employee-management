@@ -65,7 +65,7 @@ class Attendance extends Model
      */
     public function employee(): BelongsTo
     {
-        return $this->belongsTo(Employee::class);
+        return $this->belongsTo(Employee::class)->withTrashed(); // records outlive a deleted employee
     }
 
     /**

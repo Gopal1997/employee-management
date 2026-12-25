@@ -213,6 +213,7 @@ All endpoints are under `/api/v1`. Every endpoint except login needs `Authorizat
 | GET, PUT/PATCH, DELETE | `/departments/{id}` | Show / update / delete (409 while it has employees) |
 | GET, POST | `/employees` | List (search, department, status, manager, sort, paginate) / create |
 | GET, PUT/PATCH, DELETE | `/employees/{id}` | Show / update / soft delete |
+| POST | `/employees/{id}/restore` | Bring back a deleted employee (409 if not deleted) |
 | GET | `/employees/import/template` | Empty CSV with the right headers |
 | POST | `/employees/import` | Upload a CSV (max 2 MB) → 202, imported in the background |
 | POST | `/employees/export` | Start a CSV export → 202 |
@@ -258,8 +259,12 @@ All endpoints are under `/api/v1`. Every endpoint except login needs `Authorizat
 - The employee code (`EMP-0001`) is generated from the id.
 - Without a password, a temporary one is generated and emailed.
 - A manager must have the Manager role, can't be the employee themself, and reporting lines can't loop.
+- Status defaults to active and can't be set to null. An employee created or updated as terminated has no working login.
 - Terminating or deactivating an employee logs them out everywhere.
-- Deleting an employee is a soft delete: the login is deactivated and their team no longer reports to them.
+- Giving a manager any other role removes them as manager of their team, so they stop seeing its records.
+- Deleting an employee is a soft delete: the login is deactivated and their team no longer reports to them. Their leave and attendance history stays readable.
+- Restoring a deleted employee (`POST /employees/{id}/restore`, same permission as delete) brings back the profile and the login with the old password, unless they are terminated. A manager or department deleted in the meantime is cleared, and missing leave balances for the year are added. Their former team is not reassigned.
+- A deleted employee's email stays taken. Trying to reuse it returns a 422 that names the restore endpoint.
 
 **Import:**
 - Every row is validated with the same rules as `POST /employees` and created through the same service, so imported employees get the same login and welcome email.
@@ -272,6 +277,7 @@ All endpoints are under `/api/v1`. Every endpoint except login needs `Authorizat
 - Only working days count: Saturday, Sunday and company holidays are free.
 - The start date can't be in the past, and a request can't span two calendar years.
 - A request can't overlap the employee's own pending or approved leave (409).
+- An unpaid leave type always has 0 days per year, whatever is sent.
 - Paid leave needs enough *available* days. Available = allocated − used − days already requested and pending. Unpaid leave needs no balance.
 - Approval re-checks the balance with the row locked, so two approvals at the same moment can't overspend it. The days are then counted as used.
 - Only pending requests can be approved, rejected or cancelled (409 otherwise).
@@ -382,7 +388,7 @@ Events are dispatched only after the database transaction commits (`ShouldDispat
 php artisan test
 ```
 
-**284 tests, 1341 assertions.** They run on an in-memory SQLite database, so no setup is needed. Every test starts from the seeded roles and default permissions, like a fresh install.
+**293 tests, 1395 assertions.** They run on an in-memory SQLite database, so no setup is needed. Every test starts from the seeded roles and default permissions, like a fresh install.
 
 - **Feature tests** (`tests/Feature`) call the real HTTP endpoints. They check:
   - status codes, the JSON shape and the database state;
@@ -444,6 +450,6 @@ Besides the usual Laravel settings, `.env.example` has:
 | Validation & exception handling | FormRequests; `ApiExceptionRenderer` and `BusinessException` |
 | Design patterns & SOLID | Repository, service layer, observer (events), policies, enums, DI via interfaces |
 | Events, listeners, jobs, queues | 4 events, 5 listeners, 3 jobs, database queue, scheduler |
-| Unit & feature tests | 284 tests (`tests/Unit`, `tests/Feature`) |
+| Unit & feature tests | 293 tests (`tests/Unit`, `tests/Feature`) |
 | Git history | One commit per module |
 | README, migrations, seeders | This file, `database/migrations`, `database/seeders` (demo data in non-production only) |

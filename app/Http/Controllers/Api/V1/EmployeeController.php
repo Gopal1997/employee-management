@@ -43,6 +43,7 @@ class EmployeeController extends Controller
      *
      * Creates the login and the employee profile together. Without a password a
      * temporary one is generated; either way a welcome email is queued.
+     * Status defaults to active; an employee created as terminated gets no working login.
      * The role defaults to employee. Only an Admin may create Admin or HR users (403 otherwise).
      */
     public function store(StoreEmployeeRequest $request): JsonResponse
@@ -73,7 +74,8 @@ class EmployeeController extends Controller
      * Update an employee
      *
      * Partial update: send only the fields to change. Setting status to terminated
-     * or is_active to false also logs the employee out. Only an Admin may edit Admin
+     * or is_active to false also logs the employee out. Giving a manager another role
+     * removes them as manager of their team. Only an Admin may edit Admin
      * or HR records; others only records in their scope. Nobody can change their own
      * role, status or active flag.
      */
@@ -101,5 +103,21 @@ class EmployeeController extends Controller
             'success' => true,
             'message' => 'Employee deleted successfully.',
         ]);
+    }
+
+    /**
+     * Restore a deleted employee
+     *
+     * Undoes a delete: the profile is visible again and the login works with the
+     * old password (unless the status is terminated). A manager or department that
+     * was deleted in the meantime is cleared; the former team is not reassigned.
+     * Missing leave balances for this year are added. 409 when the employee is not deleted.
+     */
+    public function restore(Employee $employee): EmployeeResource
+    {
+        Gate::authorize('restore', $employee);
+
+        return (new EmployeeResource($this->employeeService->restore($employee)))
+            ->withMessage('Employee restored successfully.');
     }
 }

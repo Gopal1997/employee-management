@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\EmployeeStatus;
 use App\Enums\RoleType;
 use App\Events\EmployeeCreated;
+use App\Exceptions\BusinessException;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Role;
 use App\Models\User;
@@ -17,6 +19,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class EmployeeService
 {
@@ -32,6 +35,7 @@ class EmployeeService
     public function __construct(
         private readonly EmployeeRepositoryInterface $employees,
         private readonly UserRepositoryInterface $users,
+        private readonly LeaveBalanceService $leaveBalances,
     ) {}
 
     /**
@@ -58,22 +62,24 @@ class EmployeeService
     {
         $temporaryPassword = empty($data['password']) ? Str::password(12) : null;
         $role = RoleType::from($data['role'] ?? RoleType::Employee->value);
+        $status = $data['status'] ?? EmployeeStatus::Active->value;
 
         $this->assertValidManager(null, $data['manager_id'] ?? null);
 
-        $employee = DB::transaction(function () use ($data, $role, $temporaryPassword) {
+        $employee = DB::transaction(function () use ($data, $role, $status, $temporaryPassword) {
             $user = $this->users->create([
                 'name' => $data['name'],
                 'email' => mb_strtolower(trim($data['email'])),
                 'password' => $data['password'] ?? $temporaryPassword,
                 'role_id' => Role::findOrCreateFor($role)->id,
-                'is_active' => true,
+                // A terminated employee can be recorded, but never gets a working login.
+                'is_active' => $status !== EmployeeStatus::Terminated->value,
             ]);
 
             return $this->employees->create([
-                'user_id' => $user->id,
-                'status' => EmployeeStatus::Active->value,
                 ...Arr::only($data, self::EMPLOYEE_FIELDS),
+                'user_id' => $user->id,
+                'status' => $status,
             ]);
         });
 
@@ -85,7 +91,8 @@ class EmployeeService
 
     /**
      * Partial update of the login and profile. Terminating or deactivating an
-     * employee also logs them out everywhere.
+     * employee also logs them out everywhere. Giving a manager any other role
+     * removes them as manager of their team, as deleting them does.
      *
      * @param  array<string, mixed>  $data  validated data
      */
@@ -106,6 +113,11 @@ class EmployeeService
 
             if (isset($data['role'])) {
                 $userData['role_id'] = Role::findOrCreateFor(RoleType::from($data['role']))->id;
+
+                // Only a Manager can have a team (see assertValidManager).
+                if ($data['role'] !== RoleType::Manager->value) {
+                    $employee->subordinates()->update(['manager_id' => null]);
+                }
             }
 
             if (($data['status'] ?? null) === EmployeeStatus::Terminated->value) {
@@ -142,6 +154,38 @@ class EmployeeService
             $this->users->revokeTokens($employee->user);
             $this->employees->delete($employee);
         });
+    }
+
+    /**
+     * Bring back a deleted employee. The login works again with the old password,
+     * unless the status is terminated. A manager or department deleted since, or a
+     * manager who no longer has the Manager role, is cleared. Their former team is
+     * not reassigned. Missing leave balances for this year are added.
+     *
+     * @throws BusinessException 409 when the employee is not deleted
+     */
+    public function restore(Employee $employee): Employee
+    {
+        if (! $employee->trashed()) {
+            throw new BusinessException('This employee is not deleted.', Response::HTTP_CONFLICT);
+        }
+
+        DB::transaction(function () use ($employee) {
+            $manager = $employee->manager_id ? Employee::with('user.role')->find($employee->manager_id) : null;
+            $departmentExists = $employee->department_id !== null
+                && Department::query()->whereKey($employee->department_id)->exists();
+
+            $this->employees->restore($employee, [
+                'manager_id' => $manager?->user->hasRole(RoleType::Manager) ? $manager->id : null,
+                'department_id' => $departmentExists ? $employee->department_id : null,
+            ]);
+
+            $this->users->update($employee->user, ['is_active' => $employee->status !== EmployeeStatus::Terminated]);
+
+            $this->leaveBalances->allocateForEmployee($employee, AttendanceService::now()->year);
+        });
+
+        return $employee->refresh()->load(EloquentEmployeeRepository::RELATIONS);
     }
 
     /**

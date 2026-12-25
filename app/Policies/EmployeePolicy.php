@@ -51,6 +51,15 @@ class EmployeePolicy
     }
 
     /**
+     * Whoever may delete an employee may also bring them back.
+     */
+    public function restore(User $actor, Employee $employee): bool
+    {
+        return $actor->hasPermission(PermissionType::EmployeesDelete)
+            && $this->mayManage($actor, $employee);
+    }
+
+    /**
      * Whose leave balances and attendance summary the actor may read (the route
      * middleware checks the permission): their own, their team's, or anyone for Admin/HR.
      */

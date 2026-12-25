@@ -63,6 +63,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 ->middleware('permission:employees.update')->name('update');
             Route::delete('{employee}', 'destroy')->whereNumber('employee')
                 ->middleware('permission:employees.delete')->name('destroy');
+            Route::post('{employee}/restore', 'restore')->whereNumber('employee')->withTrashed()
+                ->middleware('permission:employees.delete')->name('restore');
         });
 
         // Employee import / export: run as background jobs, followed via data-transfers.

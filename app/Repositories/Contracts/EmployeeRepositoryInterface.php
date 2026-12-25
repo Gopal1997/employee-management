@@ -37,6 +37,13 @@ interface EmployeeRepositoryInterface
 
     public function delete(Employee $employee): void;
 
+    /**
+     * Undo a soft delete, saving the given profile changes in the same query.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function restore(Employee $employee, array $data = []): Employee;
+
     public function findByEmail(string $email): ?Employee;
 
     /**

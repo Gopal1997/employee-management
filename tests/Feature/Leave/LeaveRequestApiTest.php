@@ -350,6 +350,22 @@ class LeaveRequestApiTest extends TestCase
         $this->as($manager)->getJson(self::URL.'/'.$member->leaveRequests()->first()->id)->assertOk();
     }
 
+    public function test_a_deleted_employees_requests_stay_readable(): void
+    {
+        $employee = $this->employee();
+        $request = $this->pendingRequest($employee);
+        $employee->delete();
+        $hr = User::factory()->hr()->create();
+
+        $this->as($hr)->getJson(self::URL."/{$request->id}")
+            ->assertOk()
+            ->assertJsonPath('data.employee.id', $employee->id);
+
+        $this->as($hr)->getJson(self::URL)
+            ->assertOk()
+            ->assertJsonPath('data.0.employee.id', $employee->id);
+    }
+
     public function test_the_list_filters(): void
     {
         $employee = $this->employee();

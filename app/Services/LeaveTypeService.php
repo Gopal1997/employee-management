@@ -70,7 +70,10 @@ class LeaveTypeService
      */
     private function normalise(array $data): array
     {
-        if (($data['is_paid'] ?? true) === false) {
+        // Validated booleans may arrive as 0/1 or "0"/"1", not only true/false.
+        $data['is_paid'] = (bool) ($data['is_paid'] ?? true);
+
+        if (! $data['is_paid']) {
             $data['days_per_year'] = 0;
         }
 
