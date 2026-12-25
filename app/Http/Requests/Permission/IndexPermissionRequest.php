@@ -17,7 +17,11 @@ class IndexPermissionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** Matches part of the key or name. @example employees */
+            /**
+             * Matches part of the key or name.
+             *
+             * @example employees
+             */
             'search' => ['nullable', 'string', 'max:100'],
             /** true: only system permissions (checked by the API); false: only custom ones. */
             'is_system' => ['nullable', 'boolean'],

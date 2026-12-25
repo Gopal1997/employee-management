@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\EmployeeStatus;
+use App\Models\Concerns\StoresPlainDates;
 use Database\Factories\EmployeeFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +31,7 @@ use Illuminate\Support\Carbon;
 class Employee extends Model
 {
     /** @use HasFactory<EmployeeFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, StoresPlainDates;
 
     protected $fillable = [
         'user_id',
@@ -50,6 +52,14 @@ class Employee extends Model
             'salary' => 'decimal:2',
             'status' => EmployeeStatus::class,
         ];
+    }
+
+    /**
+     * @return Attribute<Carbon, string>
+     */
+    protected function dateOfJoining(): Attribute
+    {
+        return Attribute::make(set: fn ($value) => self::plainDate($value));
     }
 
     /**
@@ -86,5 +96,29 @@ class Employee extends Model
     public function subordinates(): HasMany
     {
         return $this->hasMany(Employee::class, 'manager_id');
+    }
+
+    /**
+     * @return HasMany<LeaveBalance, $this>
+     */
+    public function leaveBalances(): HasMany
+    {
+        return $this->hasMany(LeaveBalance::class);
+    }
+
+    /**
+     * @return HasMany<LeaveRequest, $this>
+     */
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    /**
+     * @return HasMany<Attendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
     }
 }

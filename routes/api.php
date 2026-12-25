@@ -1,10 +1,15 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DataTransferController;
 use App\Http\Controllers\Api\V1\DepartmentController;
 use App\Http\Controllers\Api\V1\EmployeeController;
 use App\Http\Controllers\Api\V1\EmployeeTransferController;
+use App\Http\Controllers\Api\V1\HolidayController;
+use App\Http\Controllers\Api\V1\LeaveBalanceController;
+use App\Http\Controllers\Api\V1\LeaveRequestController;
+use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\RoleController;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +79,58 @@ Route::prefix('v1')->name('v1.')->group(function () {
                 Route::get('{dataTransfer}', 'show')->whereNumber('dataTransfer')->name('show');
                 Route::get('{dataTransfer}/download', 'download')->whereNumber('dataTransfer')->name('download');
             });
+
+        // Holidays, plus a working-day counter (weekends and holidays skipped).
+        Route::prefix('holidays')->name('holidays.')->controller(HolidayController::class)->group(function () {
+            Route::get('/', 'index')->middleware('permission:holidays.view')->name('index');
+            Route::get('working-days', 'workingDays')->middleware('permission:holidays.view')->name('working-days');
+            Route::post('/', 'store')->middleware('permission:holidays.create')->name('store');
+            Route::get('{holiday}', 'show')->whereNumber('holiday')->middleware('permission:holidays.view')->name('show');
+            Route::match(['put', 'patch'], '{holiday}', 'update')->whereNumber('holiday')
+                ->middleware('permission:holidays.update')->name('update');
+            Route::delete('{holiday}', 'destroy')->whereNumber('holiday')
+                ->middleware('permission:holidays.delete')->name('destroy');
+        });
+
+        // Leave types
+        Route::prefix('leave-types')->name('leave-types.')->controller(LeaveTypeController::class)->group(function () {
+            Route::get('/', 'index')->middleware('permission:leave-types.view')->name('index');
+            Route::post('/', 'store')->middleware('permission:leave-types.create')->name('store');
+            Route::get('{leaveType}', 'show')->whereNumber('leaveType')->middleware('permission:leave-types.view')->name('show');
+            Route::match(['put', 'patch'], '{leaveType}', 'update')->whereNumber('leaveType')
+                ->middleware('permission:leave-types.update')->name('update');
+            Route::delete('{leaveType}', 'destroy')->whereNumber('leaveType')
+                ->middleware('permission:leave-types.delete')->name('destroy');
+        });
+
+        // Leave balances: own by default, or an employee in scope.
+        Route::get('leave-balances', [LeaveBalanceController::class, 'index'])
+            ->middleware('permission:leave-balances.view')->name('leave-balances.index');
+
+        // Leave requests. LeaveRequestPolicy: scope for viewing, reviewers for
+        // approve/reject, the applicant for cancel.
+        Route::prefix('leave-requests')->name('leave-requests.')->controller(LeaveRequestController::class)->group(function () {
+            Route::get('/', 'index')->middleware('permission:leave-requests.view')->name('index');
+            Route::post('/', 'store')->middleware('permission:leave-requests.create')->name('store');
+            Route::get('{leaveRequest}', 'show')->whereNumber('leaveRequest')
+                ->middleware('permission:leave-requests.view')->name('show');
+            Route::patch('{leaveRequest}/approve', 'approve')->whereNumber('leaveRequest')
+                ->middleware('permission:leave-requests.review')->name('approve');
+            Route::patch('{leaveRequest}/reject', 'reject')->whereNumber('leaveRequest')
+                ->middleware('permission:leave-requests.review')->name('reject');
+            Route::patch('{leaveRequest}/cancel', 'cancel')->whereNumber('leaveRequest')
+                ->middleware('permission:leave-requests.create')->name('cancel');
+        });
+
+        // Attendance. AttendancePolicy: scope for viewing; nobody corrects their own record.
+        Route::prefix('attendance')->name('attendance.')->controller(AttendanceController::class)->group(function () {
+            Route::post('check-in', 'checkIn')->middleware('permission:attendance.mark')->name('check-in');
+            Route::post('check-out', 'checkOut')->middleware('permission:attendance.mark')->name('check-out');
+            Route::get('/', 'index')->middleware('permission:attendance.view')->name('index');
+            Route::get('summary', 'summary')->middleware('permission:attendance.view')->name('summary');
+            Route::put('{attendance}', 'update')->whereNumber('attendance')
+                ->middleware('permission:attendance.update')->name('update');
+        });
 
         // Roles & permissions management. Fixed to the Admin role on purpose: if it
         // were a permission, whoever held it could grant themselves everything.

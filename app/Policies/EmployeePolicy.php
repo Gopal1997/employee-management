@@ -6,6 +6,7 @@ use App\Enums\PermissionType;
 use App\Enums\RoleType;
 use App\Models\Employee;
 use App\Models\User;
+use App\Support\EmployeeScope;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -50,6 +51,15 @@ class EmployeePolicy
     }
 
     /**
+     * Whose leave balances and attendance summary the actor may read (the route
+     * middleware checks the permission): their own, their team's, or anyone for Admin/HR.
+     */
+    public function viewRecords(User $actor, Employee $employee): bool
+    {
+        return $this->inScope($actor, $employee);
+    }
+
+    /**
      * May the actor give this role to an employee? Admin: any role; others: Employee or Manager.
      */
     public function assignRole(User $actor, RoleType $role): bool
@@ -72,12 +82,6 @@ class EmployeePolicy
 
     private function inScope(User $actor, Employee $employee): bool
     {
-        if ($actor->hasRole(RoleType::Admin, RoleType::Hr)) {
-            return true;
-        }
-
-        $own = $actor->employee;
-
-        return $own !== null && ($employee->id === $own->id || $employee->manager_id === $own->id);
+        return EmployeeScope::covers($actor, $employee);
     }
 }

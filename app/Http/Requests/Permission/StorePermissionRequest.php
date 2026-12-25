@@ -26,13 +26,21 @@ class StorePermissionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** Unique key in lower case, words separated by dots. @example reports.view */
+            /**
+             * Unique key in lower case, words separated by dots.
+             *
+             * @example reports.view
+             */
             'key' => ['required', 'string', 'max:100', PermissionRules::KEY_FORMAT, Rule::unique('permissions', 'key')],
             /** @example View reports */
             'name' => ['required', 'string', 'max:100'],
             /** @example Open the reports page in the web app. */
             'description' => ['nullable', 'string', 'max:255'],
-            /** Roles to give the new permission to straight away (Admin always has it). @example ["hr", "manager"] */
+            /**
+             * Roles to give the new permission to straight away (Admin always has it).
+             *
+             * @example ["hr", "manager"]
+             */
             'roles' => ['nullable', 'array'],
             'roles.*' => ['string', 'distinct', Rule::enum(RoleType::class)],
         ];

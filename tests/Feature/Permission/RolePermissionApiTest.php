@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Permission;
 
+use App\Enums\RoleType;
 use App\Models\Department;
 use App\Models\Permission;
 use App\Models\Role;
@@ -29,7 +30,7 @@ class RolePermissionApiTest extends TestCase
             ->assertJsonPath('data.0.has_all_permissions', true);
 
         $employee = collect($response->json('data'))->firstWhere('slug', 'employee');
-        $this->assertSame(['departments.view'], $employee['permissions']);
+        $this->assertSame($this->defaultPermissionKeys(RoleType::Employee), $employee['permissions']);
     }
 
     public function test_admin_shows_a_role_by_slug(): void
@@ -38,10 +39,7 @@ class RolePermissionApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.slug', 'hr')
             ->assertJsonPath('data.has_all_permissions', false)
-            ->assertJsonPath('data.permissions', [
-                'data-transfers.view', 'departments.view', 'employees.create',
-                'employees.import', 'employees.update', 'employees.view',
-            ]);
+            ->assertJsonPath('data.permissions', $this->defaultPermissionKeys(RoleType::Hr));
 
         $this->actingAs($this->admin(), 'sanctum')->getJson('/api/v1/roles/boss')->assertNotFound();
     }

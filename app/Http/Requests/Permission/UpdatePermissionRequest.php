@@ -29,7 +29,11 @@ class UpdatePermissionRequest extends FormRequest
         $permission = $this->route('permission');
 
         return [
-            /** Only custom permissions can change their key. @example reports.view */
+            /**
+             * Only custom permissions can change their key.
+             *
+             * @example reports.view
+             */
             'key' => ['sometimes', 'string', 'max:100', PermissionRules::KEY_FORMAT,
                 Rule::unique('permissions', 'key')->ignore($permission?->id)],
             'name' => ['sometimes', 'string', 'max:100'],

@@ -38,4 +38,19 @@ interface EmployeeRepositoryInterface
     public function delete(Employee $employee): void;
 
     public function findByEmail(string $email): ?Employee;
+
+    /**
+     * Ids of employees expected at work on the date: not terminated, already
+     * joined, with an active login.
+     *
+     * @return list<int>
+     */
+    public function idsExpectedAtWork(string $date): array;
+
+    /**
+     * Ids of every employee who is not terminated.
+     *
+     * @return list<int>
+     */
+    public function activeIds(): array;
 }

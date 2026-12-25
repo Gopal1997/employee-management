@@ -19,7 +19,11 @@ class IndexEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** Matches part of the employee code, name or email. @example EMP-0001 */
+            /**
+             * Matches part of the employee code, name or email.
+             *
+             * @example EMP-0001
+             */
             'search' => ['nullable', 'string', 'max:100'],
             /** Only employees of this department. */
             'department_id' => ['nullable', 'integer'],

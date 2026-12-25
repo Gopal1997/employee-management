@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\User;
 use App\Repositories\Contracts\EmployeeRepositoryInterface;
@@ -84,6 +85,24 @@ class EloquentEmployeeRepository implements EmployeeRepositoryInterface
         return Employee::query()
             ->whereHas('user', fn (Builder $q) => $q->where('email', mb_strtolower(trim($email))))
             ->first();
+    }
+
+    public function idsExpectedAtWork(string $date): array
+    {
+        return Employee::query()
+            ->where('status', '!=', EmployeeStatus::Terminated->value)
+            ->where('date_of_joining', '<=', $date)
+            ->whereHas('user', fn (Builder $q) => $q->where('is_active', true))
+            ->pluck('id')
+            ->all();
+    }
+
+    public function activeIds(): array
+    {
+        return Employee::query()
+            ->where('status', '!=', EmployeeStatus::Terminated->value)
+            ->pluck('id')
+            ->all();
     }
 
     /**

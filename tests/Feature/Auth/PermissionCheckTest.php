@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\PermissionType;
+use App\Enums\RoleType;
 use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,7 +24,7 @@ class PermissionCheckTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.role', 'manager')
             ->assertJsonPath('data.has_all_permissions', false)
-            ->assertJsonPath('data.permissions', ['departments.view', 'employees.view']);
+            ->assertJsonPath('data.permissions', $this->defaultPermissionKeys(RoleType::Manager));
     }
 
     public function test_admin_gets_every_permission_including_custom_ones(): void
@@ -86,7 +87,7 @@ class PermissionCheckTest extends TestCase
     {
         $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/v1/auth/me')
             ->assertOk()
-            ->assertJsonPath('data.permissions', ['departments.view']);
+            ->assertJsonPath('data.permissions', $this->defaultPermissionKeys(RoleType::Employee));
     }
 
     public function test_guests_cannot_check(): void

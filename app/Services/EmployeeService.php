@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repositories\Contracts\EmployeeRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Eloquent\EloquentEmployeeRepository;
+use App\Support\EmployeeScope;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -42,12 +43,7 @@ class EmployeeService
      */
     public function list(User $actor, array $filters): LengthAwarePaginator
     {
-        if ($actor->hasRole(RoleType::Admin, RoleType::Hr)) {
-            unset($filters['team_of']);
-        } else {
-            // -1 matches nobody: a user without an employee profile has no team.
-            $filters['team_of'] = $actor->employee?->id ?? -1;
-        }
+        $filters['team_of'] = EmployeeScope::teamOf($actor);
 
         return $this->employees->paginate($filters, (int) ($filters['per_page'] ?? self::DEFAULT_PER_PAGE));
     }

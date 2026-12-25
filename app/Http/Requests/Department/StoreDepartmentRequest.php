@@ -31,7 +31,11 @@ class StoreDepartmentRequest extends FormRequest
         return [
             /** @example Engineering */
             'name' => ['required', 'string', 'max:100', Rule::unique('departments', 'name')],
-            /** Short unique code, letters, numbers, dash or underscore. Stored in upper case. @example ENG */
+            /**
+             * Short unique code, letters, numbers, dash or underscore. Stored in upper case.
+             *
+             * @example ENG
+             */
             'code' => ['required', 'string', 'max:10', 'alpha_dash:ascii', Rule::unique('departments', 'code')],
             /** @example Builds and maintains the company software. */
             'description' => ['nullable', 'string', 'max:1000'],

@@ -17,7 +17,11 @@ class IndexDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** Matches part of the name or code. @example eng */
+            /**
+             * Matches part of the name or code.
+             *
+             * @example eng
+             */
             'search' => ['nullable', 'string', 'max:100'],
             /** Sort column. Default: name. */
             'sort' => ['nullable', 'string', 'in:name,code,created_at'],

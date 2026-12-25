@@ -20,6 +20,11 @@ class DatabaseSeeder extends Seeder
             DemoUserSeeder::class,
             DepartmentSeeder::class,
             EmployeeSeeder::class,
+            LeaveTypeSeeder::class,
+            HolidaySeeder::class,
+            LeaveBalanceSeeder::class,
+            LeaveRequestSeeder::class,
+            AttendanceSeeder::class,
         ]);
     }
 }

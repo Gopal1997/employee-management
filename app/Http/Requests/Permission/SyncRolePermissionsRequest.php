@@ -18,7 +18,11 @@ class SyncRolePermissionsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** The complete list of permission keys the role should have; any not listed are removed. Send [] to remove all. @example ["departments.view", "employees.view"] */
+            /**
+             * The complete list of permission keys the role should have; any not listed are removed. Send [] to remove all.
+             *
+             * @example ["departments.view", "employees.view"]
+             */
             'permissions' => ['present', 'array'],
             'permissions.*' => ['string', 'distinct', Rule::exists('permissions', 'key')],
         ];
