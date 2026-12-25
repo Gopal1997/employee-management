@@ -68,7 +68,15 @@ php artisan queue:work          # emails, CSV import/export, end-of-day attendan
 php artisan schedule:work       # nightly attendance job, yearly leave allocation
 ```
 
-Without `queue:work`, imports and exports stay in `pending` and no emails are sent. Emails are written to `storage/logs/laravel.log` (`MAIL_MAILER=log`), so no mail server is needed.
+Without `queue:work`, imports and exports stay in `pending` and no emails are sent. Restart the worker after changing `.env`, because it keeps the old settings in memory.
+
+**Email.** Out of the box, emails are written to `storage/logs/laravel.log` (`MAIL_MAILER=log`), so no mail server is needed. To see them as real emails, send them to a free [Mailtrap](https://mailtrap.io) sandbox inbox. It catches every message and delivers none, so the demo `@example.com` addresses are fine:
+
+1. Create a Mailtrap account and open **Sandboxes → your inbox → Integration → SMTP**.
+2. In `.env`, set `MAIL_MAILER=smtp`, and copy the username and password into `MAIL_USERNAME` and `MAIL_PASSWORD`. The host (`sandbox.smtp.mailtrap.io`) and port (`2525`) are already filled in.
+3. Run `php artisan config:clear` and restart `php artisan queue:work`.
+
+Any SMTP service (Gmail, Brevo, Amazon SES) works the same way with its own host, port and login. The code doesn't change, because every email goes through Laravel's `Mail` facade.
 
 **Useful commands**
 
@@ -416,7 +424,8 @@ Besides the usual Laravel settings, `.env.example` has:
 | `COMPANY_HALF_DAY_HOURS` | `4` | Fewer worked hours than this is a half day |
 | `COMPANY_TIMEZONE` | `Asia/Kolkata` | Office clock for attendance, "today" and the schedule (the app itself stores UTC) |
 | `QUEUE_CONNECTION` | `database` | Queue driver |
-| `MAIL_MAILER` | `log` | Emails go to `storage/logs/laravel.log`; set SMTP details to send real mail |
+| `MAIL_MAILER` | `log` | `log` writes emails to `storage/logs/laravel.log`; `smtp` sends them (see Email under Quick start) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Mailtrap sandbox host and port, empty login | SMTP server details, used when `MAIL_MAILER=smtp` |
 
 **After deploying a new version:** run `php artisan migrate` and `php artisan db:seed --class=PermissionSeeder`. The seeder adds new permissions with their default roles and leaves the Admin's earlier changes alone.
 
