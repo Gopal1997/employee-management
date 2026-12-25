@@ -24,11 +24,7 @@ class UserResource extends BaseResource
                 'name' => $this->role->name,
             ]),
             'is_active' => $this->is_active,
-            /**
-             * Permission keys of the user (only in GET /auth/me).
-             *
-             * @var list<string>
-             */
+            /** Permission keys of the user (only in GET /auth/me). */
             'permissions' => $this->when($request->routeIs('v1.auth.me'), fn () => $this->permissionKeys()),
             /** The employee profile of this login; null when it has none. */
             'employee' => $this->whenLoaded('employee', fn () => $this->employee ? [

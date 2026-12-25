@@ -36,6 +36,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::post('logout', 'logout')->name('logout');
             Route::get('me', 'me')->name('me');
+            Route::put('password', 'changePassword')->middleware('throttle:6,1')->name('password');
             Route::get('permissions', 'permissions')->name('permissions');
             Route::post('check', 'check')->name('check');
         });

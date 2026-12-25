@@ -55,11 +55,4 @@ interface LeaveRequestRepositoryInterface
      * @return list<int>
      */
     public function employeesOnApprovedLeave(array $employeeIds, string $date): array;
-
-    /**
-     * The employee's approved requests overlapping the date range, with their leave type.
-     *
-     * @return list<LeaveRequest>
-     */
-    public function approvedOverlapping(int $employeeId, string $startDate, string $endDate): array;
 }

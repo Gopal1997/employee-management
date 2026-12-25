@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Permission\CheckPermissionsRequest;
 use App\Http\Resources\AuthTokenResource;
@@ -55,6 +56,24 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Logged out successfully.',
+        ]);
+    }
+
+    /**
+     * Change password
+     *
+     * Any logged-in user changes their own password, e.g. the temporary one from the
+     * welcome email. Needs the current password (422 when wrong). Every other device
+     * is logged out; the token used for this request keeps working.
+     * Limited to 6 attempts per minute.
+     */
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $this->authService->changePassword($request->user(), $request->validated('password'));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password changed successfully.',
         ]);
     }
 

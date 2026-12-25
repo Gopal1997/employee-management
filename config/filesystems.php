@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Off: imports and exports are only downloaded through the authorized API endpoint.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

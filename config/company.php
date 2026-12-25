@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 | Company working time
 |--------------------------------------------------------------------------
-| Used to count working days (leave, payroll) and to judge attendance.
+| Used to count working days (leave, attendance summary) and to judge attendance.
 | Decided with the client on 24 Dec 2026: Monday to Friday, late after 09:30.
 */
 

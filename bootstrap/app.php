@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureUserHasPermission;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -19,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Global rate limit for every API route (the "api" limiter is defined in AppServiceProvider).
         $middleware->throttleApi();
+
+        // nosniff, frame and referrer headers on every response (errors included).
+        $middleware->append(AddSecurityHeaders::class);
 
         $middleware->alias([
             EnsureUserHasRole::ALIAS => EnsureUserHasRole::class,   // role:admin,hr

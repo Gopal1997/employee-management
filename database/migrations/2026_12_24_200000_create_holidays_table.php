@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Company holidays: skipped when counting leave and payroll working days.
+     * Company holidays: skipped when counting leave and working days.
      */
     public function up(): void
     {

@@ -11,7 +11,7 @@ use InvalidArgumentException;
 /**
  * Counts working days: every day that is neither a weekly day off
  * (config company.weekend_days, default Saturday and Sunday) nor a company holiday.
- * Used for leave days (Module 7) and payroll (Module 9).
+ * Used for leave days and the monthly attendance summary.
  */
 class WorkingDayCalculator
 {

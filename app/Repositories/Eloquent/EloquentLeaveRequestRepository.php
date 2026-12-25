@@ -109,16 +109,4 @@ class EloquentLeaveRequestRepository implements LeaveRequestRepositoryInterface
             ->pluck('employee_id')
             ->all();
     }
-
-    public function approvedOverlapping(int $employeeId, string $startDate, string $endDate): array
-    {
-        return LeaveRequest::query()
-            ->with('leaveType')
-            ->where('employee_id', $employeeId)
-            ->where('status', LeaveStatus::Approved)
-            ->where('start_date', '<=', $endDate)
-            ->where('end_date', '>=', $startDate)
-            ->get()
-            ->all();
-    }
 }

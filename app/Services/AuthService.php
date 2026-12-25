@@ -44,6 +44,21 @@ class AuthService
     }
 
     /**
+     * Set a new password and log out every other device: only the token used
+     * for this request keeps working.
+     */
+    public function changePassword(User $user, string $newPassword): void
+    {
+        $this->users->update($user, ['password' => $newPassword]);
+
+        $current = $user->currentAccessToken();
+
+        $user->tokens()
+            ->when($current instanceof PersonalAccessToken, fn ($query) => $query->whereKeyNot($current->getKey()))
+            ->delete();
+    }
+
+    /**
      * Revoke the token used for the current request (other devices stay logged in).
      */
     public function logout(User $user): void

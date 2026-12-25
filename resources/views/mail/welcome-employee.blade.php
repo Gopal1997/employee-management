@@ -8,7 +8,7 @@ Your employee account has been created.
 @if ($temporaryPassword)
 - **Temporary password:** {{ $temporaryPassword }}
 
-Please change this password after your first login.
+Please change this password after your first login (`PUT /api/v1/auth/password`).
 @else
 
 Your administrator will share your password with you.

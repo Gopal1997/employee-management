@@ -121,7 +121,7 @@ class LeaveRequestService
                 ]);
             }
 
-            // Unpaid days are counted too, so payroll and reports can see them.
+            // Unpaid days are counted too, so reports can see how much unpaid leave was taken.
             $this->balances->addUsed($balance, $request->total_days);
 
             return $this->requests->setStatus($request, LeaveStatus::Approved, $reviewer->id, $note);

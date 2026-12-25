@@ -40,7 +40,7 @@ class StoreLeaveTypeRequest extends FormRequest
              * @example 12
              */
             'days_per_year' => ['required', 'integer', 'min:0', 'max:365'],
-            /** Unpaid leave reduces salary in payroll. Default: true. */
+            /** Paid leave uses the yearly balance; unpaid leave needs none. Default: true. */
             'is_paid' => ['sometimes', 'boolean'],
             /** @example For personal matters. */
             'description' => ['nullable', 'string', 'max:255'],
